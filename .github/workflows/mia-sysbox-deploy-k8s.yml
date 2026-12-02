@@ -2,14 +2,17 @@ name: sysbox-deploy-k8s (mia-platform)
 
 # Builds sysbox-fs from the mia-platform/sysbox-fs fork and puts it into the
 # official sysbox-deploy-k8s image. Every push to a mia/* branch builds and
-# checks the image; it is pushed to Nexus only when the workflow is started by
-# hand (workflow_dispatch), and never over an existing tag.
+# checks the image; pushing a git tag equal to mia/IMAGE_TAG (v0.7.2-0-mia.1)
+# also pushes the image to Nexus, never over an existing tag. A git tag is used
+# instead of workflow_dispatch because a manual run needs the workflow on the
+# default branch of the repository, which stays the upstream master.
 
 on:
   push:
     branches:
       - 'mia/**'
-  workflow_dispatch:
+    tags:
+      - 'v*-mia.*'
 
 permissions:
   contents: read
@@ -96,10 +99,14 @@ jobs:
             -t "$IMAGE:$tag" mia
           docker run --rm --entrypoint /bin/sh "$IMAGE:$tag" -c \
             'echo "SYSBOX_VERSION=$SYSBOX_VERSION"; ls -l /opt/sysbox/bin/generic/'
+          if [ "$GITHUB_REF_TYPE" = tag ] && [ "$GITHUB_REF_NAME" != "$tag" ]; then
+            echo "::error::git tag $GITHUB_REF_NAME differs from mia/IMAGE_TAG ($tag)"
+            exit 1
+          fi
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
 
       - name: Login to Nexus
-        if: github.event_name == 'workflow_dispatch'
+        if: github.ref_type == 'tag'
         uses: docker/login-action@5e57cd118135c172c3672efd75eb46360885c0ef # v3.6.0
         with:
           registry: nexus.mia-platform.eu
@@ -107,7 +114,7 @@ jobs:
           password: ${{ secrets.NEXUS_TOKEN }}
 
       - name: Push to Nexus
-        if: github.event_name == 'workflow_dispatch'
+        if: github.ref_type == 'tag'
         env:
           TAG: ${{ steps.build.outputs.tag }}
         run: |
