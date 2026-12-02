@@ -61,6 +61,8 @@ jobs:
           file "$bin"
           file "$bin" | grep -q 'statically linked'
           cp "$bin" mia/sysbox-fs
+          # The upstream package ships stripped binaries.
+          strip mia/sysbox-fs
           {
             echo "### sysbox-fs"
             echo "- sysbox-fs commit: \`$(git -C sysbox-fs rev-parse HEAD)\`"
