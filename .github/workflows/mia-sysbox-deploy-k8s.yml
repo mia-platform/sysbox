@@ -3,7 +3,7 @@ name: sysbox-deploy-k8s (mia-platform)
 # Builds sysbox-fs from the mia-platform/sysbox-fs fork and puts it into the
 # official sysbox-deploy-k8s image. Every push to a mia/* branch builds and
 # checks the image; pushing a git tag equal to mia/IMAGE_TAG (v0.7.2-0-mia.1)
-# also pushes the image to Nexus, never over an existing tag. A git tag is used
+# also pushes the image to GHCR, never over an existing tag. A git tag is used
 # instead of workflow_dispatch because a manual run needs the workflow on the
 # default branch of the repository, which stays the upstream master.
 
@@ -25,11 +25,14 @@ env:
   # Official image of the release this branch is based on, pinned by the digest
   # of its index (linux/amd64 is the only platform we build).
   BASE_IMAGE: ghcr.io/nestybox/sysbox-deploy-k8s:v0.7.2-0@sha256:e7cd619b8d10512ccb733a71ada93ead379bbe10fa3521eb3a58c6ebeaa6e5f5
-  IMAGE: nexus.mia-platform.eu/anubi/sysbox-deploy-k8s
+  IMAGE: ghcr.io/mia-platform/sysbox-deploy-k8s
 
 jobs:
   build:
     runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      packages: write
     steps:
       - name: Checkout
         uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
@@ -105,15 +108,15 @@ jobs:
           fi
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
 
-      - name: Login to Nexus
+      - name: Login to GHCR
         if: github.ref_type == 'tag'
         uses: docker/login-action@5e57cd118135c172c3672efd75eb46360885c0ef # v3.6.0
         with:
-          registry: nexus.mia-platform.eu
-          username: ${{ secrets.NEXUS_USER }}
-          password: ${{ secrets.NEXUS_TOKEN }}
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Push to Nexus
+      - name: Push to GHCR
         if: github.ref_type == 'tag'
         env:
           TAG: ${{ steps.build.outputs.tag }}

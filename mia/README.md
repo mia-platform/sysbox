@@ -16,8 +16,8 @@ digest, with only `/opt/sysbox/bin/generic/sysbox-fs` replaced and
 - every push to a `mia/*` branch builds and checks the image;
 - pushing a git tag equal to `IMAGE_TAG` (`git tag v0.7.2-0-mia.1 && git push
   origin v0.7.2-0-mia.1`) also pushes it to
-  `nexus.mia-platform.eu/anubi/sysbox-deploy-k8s:<IMAGE_TAG>`, and fails if
-  that tag already exists on Nexus.
+  `ghcr.io/mia-platform/sysbox-deploy-k8s:<IMAGE_TAG>` (login with the
+  workflow's `GITHUB_TOKEN`), and fails if that tag already exists.
 
 For a new build, bump `IMAGE_TAG` (`v0.7.2-0-mia.2`, …): the installer
 reinstalls the binaries on a node only when `SYSBOX_VERSION` differs from the
